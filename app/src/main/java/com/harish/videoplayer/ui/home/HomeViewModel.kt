@@ -7,6 +7,7 @@ import com.harish.videoplayer.data.files.FolderRenamer
 import com.harish.videoplayer.data.files.RenameResult
 import com.harish.videoplayer.data.resume.ResumeRepository
 import com.harish.videoplayer.data.settings.PlayerSettingsRepository
+import com.harish.videoplayer.data.settings.SortRepository
 import com.harish.videoplayer.data.settings.ThemeRepository
 import com.harish.videoplayer.domain.model.PlayerSettings
 import com.harish.videoplayer.data.video.VideoRepository
@@ -57,13 +58,15 @@ class HomeViewModel @Inject constructor(
     private val fileRenamer: FileRenamer,
     private val folderRenamer: FolderRenamer,
     resumeRepository: ResumeRepository,
-    settingsRepository: PlayerSettingsRepository
+    settingsRepository: PlayerSettingsRepository,
+    private val sortRepository: SortRepository
 ) : ViewModel() {
 
     /** Resume / recently played switches (Settings screen). */
     val settings: StateFlow<PlayerSettings> = settingsRepository.settings
 
-    private val _state = MutableStateFlow(HomeUiState())
+    // Starts with the sort you picked last time (saved on the phone)
+    private val _state = MutableStateFlow(HomeUiState(sortOrder = sortRepository.videoSort))
     val state: StateFlow<HomeUiState> = _state.asStateFlow()
 
     /** Where you stopped each video: drives the red progress bars and "Recently played". */
@@ -134,7 +137,10 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch { loadVideos(userTriggered = true) }
     }
 
-    fun setSortOrder(order: VideoSortOrder) = _state.update { it.copy(sortOrder = order) }
+    fun setSortOrder(order: VideoSortOrder) {
+        sortRepository.videoSort = order // kept for next time
+        _state.update { it.copy(sortOrder = order) }
+    }
 
     /** Sun / moon button in the header. */
     fun toggleDarkMode(isDarkNow: Boolean) =
